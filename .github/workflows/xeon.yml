@@ -26,7 +26,7 @@ jobs:
   static:
     name: static (xeon linux)
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","x64","xeon","public"]') || 'ubuntu-latest' }}
-    timeout-minutes: 180  # includes waiting in the Xeon's one-job-at-a-time queue; steps keep tight limits
+    timeout-minutes: 180 # includes waiting in the Xeon's one-job-at-a-time queue; steps keep tight limits
     if: ${{ !contains(inputs.ref || '', 'pull/') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,7 +56,7 @@ jobs:
   test:
     name: test (xeon linux, ${{ matrix.mode }})
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","x64","xeon","public"]') || 'ubuntu-latest' }}
-    timeout-minutes: 180  # includes waiting in the Xeon's one-job-at-a-time queue; steps keep tight limits
+    timeout-minutes: 180 # includes waiting in the Xeon's one-job-at-a-time queue; steps keep tight limits
     if: ${{ !contains(inputs.ref || '', 'pull/') }}
     strategy:
       fail-fast: false
@@ -91,7 +91,7 @@ jobs:
   thinking-experimental-tui:
     name: thinking experimental TUI (xeon linux)
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","x64","xeon","public"]') || 'ubuntu-latest' }}
-    timeout-minutes: 180  # includes waiting in the Xeon's one-job-at-a-time queue; steps keep tight limits
+    timeout-minutes: 180 # includes waiting in the Xeon's one-job-at-a-time queue; steps keep tight limits
     if: ${{ !contains(inputs.ref || '', 'pull/') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -112,7 +112,7 @@ jobs:
   behavior-component-compatibility:
     name: behavior components (xeon linux)
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","x64","xeon","public"]') || 'ubuntu-latest' }}
-    timeout-minutes: 180  # includes waiting in the Xeon's one-job-at-a-time queue; steps keep tight limits
+    timeout-minutes: 180 # includes waiting in the Xeon's one-job-at-a-time queue; steps keep tight limits
     if: ${{ !contains(inputs.ref || '', 'pull/') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -133,7 +133,7 @@ jobs:
   supported-pi-compatibility:
     name: supported Pi ${{ matrix.pi-version }} (xeon linux)
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","x64","xeon","public"]') || 'ubuntu-latest' }}
-    timeout-minutes: 180  # includes waiting in the Xeon's one-job-at-a-time queue; steps keep tight limits
+    timeout-minutes: 180 # includes waiting in the Xeon's one-job-at-a-time queue; steps keep tight limits
     if: ${{ !contains(inputs.ref || '', 'pull/') }}
     strategy:
       fail-fast: false

@@ -6,6 +6,7 @@ This fork of [lmilojevicc/pi-zentui](https://github.com/lmilojevicc/pi-zentui) r
 **Labels:** `[self-hosted, linux, x64, xeon, public]`. One runner is registered per repository.
 
 **What runs where**
+
 - `.github/workflows/xeon.yml` (Xeon): `ci.yml` (disabled in this fork: every job was Linux). It runs on pushes to `main`, on pull requests
   from this repository's own branches, and on `workflow_dispatch` (input `ref` checks any branch, tag or commit
   of this repository, so the PR branches and the `bromo` integration branch can be checked too).
@@ -22,12 +23,14 @@ to finish...`. GitHub counts that wait against the job's `timeout-minutes`, so j
 each step has its own tight `timeout-minutes`.
 
 **What a job gets**
+
 - Tools on PATH: `bun`, `node` 26, `gh`, `uv`, `python3` (3.12, plus 3.13–3.15), `nix`, rootless `podman`,
   `git`, `gcc`, `cmake`, `make`, `jq`, `shellcheck`, `tmux`. `actions/setup-node` and friends install into
   the account's tool cache without root.
 - 8 GB / 6 CPUs per job; all runners together are capped at 10 GB / 8 CPUs, so production keeps headroom.
 
 **What a job cannot do**
+
 - No sudo, no Docker (`services:`, `container:` and Docker actions fail), no systemd access, no deploy rights.
 - Network: internet only. The LAN, the tailnet (100.64.0.0/10), Docker networks and link-local addresses are
   blocked; loopback works.

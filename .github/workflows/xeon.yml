@@ -1,0 +1,185 @@
+# Linux CI on the Xeon's gha-public runner (see .github/RUNNERS.md).
+# Pull requests from this repository's own branches run here too. A pull request from a fork runs on
+# ubuntu-latest instead, so nobody else's code reaches the Xeon. macOS and Windows legs stay on GitHub's
+# runners in upstream's workflows until the Xeon's macOS and Windows runners take public jobs.
+name: xeon
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit of this repository to check (empty = the dispatched branch)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xeon-${{ github.event.pull_request.number || inputs.ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  static:
+    name: static (xeon linux)
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","x64","xeon","public"]') || 'ubuntu-latest' }}
+    timeout-minutes: 180  # includes waiting in the Xeon's one-job-at-a-time queue; steps keep tight limits
+    if: ${{ !contains(inputs.ref || '', 'pull/') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+        timeout-minutes: 10
+      - name: Lint
+        run: npm run lint
+        timeout-minutes: 10
+      - name: Format
+        run: npm run fmt:check
+        timeout-minutes: 10
+      - name: Typecheck
+        run: npm run typecheck
+        timeout-minutes: 10
+      - name: Dry-run pack
+        run: npm run pack:check
+        timeout-minutes: 10
+
+  test:
+    name: test (xeon linux, ${{ matrix.mode }})
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","x64","xeon","public"]') || 'ubuntu-latest' }}
+    timeout-minutes: 180  # includes waiting in the Xeon's one-job-at-a-time queue; steps keep tight limits
+    if: ${{ !contains(inputs.ref || '', 'pull/') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [auto-fallback, forced-ascii, known-nerd-terminal, forced-nerd]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+        timeout-minutes: 10
+      - name: Test ${{ matrix.mode }}
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          base=(env -u TERM_PROGRAM -u KITTY_WINDOW_ID -u ALACRITTY_SOCKET -u ZENTUI_NERD_FONTS TERM=dumb CI=true)
+          case "$MODE" in
+            auto-fallback)       "${base[@]}" npm test ;;
+            forced-ascii)        "${base[@]}" ZENTUI_NERD_FONTS=0 npm test ;;
+            known-nerd-terminal) "${base[@]}" TERM_PROGRAM=WezTerm npm test ;;
+            forced-nerd)         "${base[@]}" ZENTUI_NERD_FONTS=1 npm test ;;
+            *) echo "unknown mode $MODE" >&2; exit 1 ;;
+          esac
+        timeout-minutes: 15
+
+  thinking-experimental-tui:
+    name: thinking experimental TUI (xeon linux)
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","x64","xeon","public"]') || 'ubuntu-latest' }}
+    timeout-minutes: 180  # includes waiting in the Xeon's one-job-at-a-time queue; steps keep tight limits
+    if: ${{ !contains(inputs.ref || '', 'pull/') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+        timeout-minutes: 10
+      - name: Test all-mode experimental actual TUI compatibility
+        run: timeout --signal=TERM --kill-after=30s 15m npm run test:thinking-experimental-tui
+        timeout-minutes: 17
+
+  behavior-component-compatibility:
+    name: behavior components (xeon linux)
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","x64","xeon","public"]') || 'ubuntu-latest' }}
+    timeout-minutes: 180  # includes waiting in the Xeon's one-job-at-a-time queue; steps keep tight limits
+    if: ${{ !contains(inputs.ref || '', 'pull/') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+        timeout-minutes: 10
+      - name: Test matched Pi 1.0.0 and 1.0.3 behavior components
+        run: npm run test:behavior-compatibility
+        timeout-minutes: 10
+
+  supported-pi-compatibility:
+    name: supported Pi ${{ matrix.pi-version }} (xeon linux)
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","x64","xeon","public"]') || 'ubuntu-latest' }}
+    timeout-minutes: 180  # includes waiting in the Xeon's one-job-at-a-time queue; steps keep tight limits
+    if: ${{ !contains(inputs.ref || '', 'pull/') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        pi-version: ["1.0.0", "1.0.3", "1.4.0"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Pin matching Pi package versions
+        env:
+          PI_VERSION: ${{ matrix.pi-version }}
+        run: |
+          npm pkg set "devDependencies.@earendil-works/pi-ai=$PI_VERSION"
+          npm pkg set "devDependencies.@earendil-works/pi-coding-agent=$PI_VERSION"
+          npm pkg set "devDependencies.@earendil-works/pi-tui=$PI_VERSION"
+          npm pkg set "devDependencies.@earendil-works/pi-agent-core=$PI_VERSION"
+          for name in chord pi-codemode pi-mcp pi-telemetry; do
+            npm pkg set "devDependencies.@earendil-works/$name=$PI_VERSION"
+          done
+        timeout-minutes: 5
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+        timeout-minutes: 10
+      - name: Attest Pi package versions
+        env:
+          PI_VERSION: ${{ matrix.pi-version }}
+        run: |
+          npm ls --depth=0 @earendil-works/pi-ai @earendil-works/pi-coding-agent @earendil-works/pi-tui
+          node - <<'NODE'
+          const names = ["pi-ai", "pi-coding-agent", "pi-tui", "pi-agent-core", "chord", "pi-codemode", "pi-mcp", "pi-telemetry"]
+          for (const name of names) {
+            const pkg = require(`./node_modules/@earendil-works/${name}/package.json`)
+            if (pkg.version !== process.env.PI_VERSION) throw new Error(`${pkg.name}: ${pkg.version}`)
+            console.log(pkg.name, pkg.version)
+          }
+          NODE
+        timeout-minutes: 5
+      - name: Typecheck supported Pi version
+        run: npm run typecheck
+        timeout-minutes: 10
+      - name: Test supported Pi version
+        run: timeout --signal=TERM --kill-after=30s 15m npm test
+        timeout-minutes: 17
